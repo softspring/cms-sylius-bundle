@@ -5,15 +5,35 @@ declare(strict_types=1);
 namespace Softspring\CmsSyliusBundle\Menu;
 
 use Softspring\CmsBundle\Config\CmsConfig;
+use Softspring\CmsSyliusBundle\DependencyInjection\SfsCmsSyliusExtension;
 use Sylius\Bundle\UiBundle\Menu\Event\MenuBuilderEvent;
 
 final class CmsMenuBuilder
 {
+    /**
+     * Sylius 2 renders Tabler icons. This maps the Semantic UI icon names used by Sylius 1.
+     */
+    private const TABLER_ICONS = [
+        'cms' => 'tabler:layout-board',
+        'file alternate' => 'tabler:file-text',
+        'vertically file alternate' => 'tabler:file-text',
+        'vertically linkify' => 'tabler:link',
+        'linkify' => 'tabler:link',
+        'th' => 'tabler:layout-grid',
+        'puzzle piece' => 'tabler:puzzle',
+        'bars' => 'tabler:menu-2',
+        'image outline' => 'tabler:photo',
+        'cube' => 'tabler:cube',
+    ];
+
     private CmsConfig $cmsConfig;
 
-    public function __construct(CmsConfig $cmsConfig)
+    private string $adminUi;
+
+    public function __construct(CmsConfig $cmsConfig, string $adminUi = SfsCmsSyliusExtension::ADMIN_UI_SYLIUS_1)
     {
         $this->cmsConfig = $cmsConfig;
+        $this->adminUi = $adminUi;
     }
 
     public function buildMenu(MenuBuilderEvent $menuBuilderEvent): void
@@ -25,7 +45,11 @@ final class CmsMenuBuilder
             ->setLabel('sfs_sylius_cms_plugin.ui.cms')
         ;
 
-        $order = ['catalog', 'sfs_cms', 'sales', 'customers', 'marketing'];
+        if ($this->isSylius2()) {
+            $cmsRootMenuItem->setLabelAttribute('icon', self::TABLER_ICONS['cms']);
+        }
+
+        $order = array_values(array_intersect(['dashboard', 'catalog', 'sfs_cms', 'sales', 'customers', 'marketing'], array_keys($menu->getChildren())));
         $order = array_merge($order, array_diff(array_keys($menu->getChildren()), $order));
         $menu->reorderChildren($order);
 
@@ -63,10 +87,12 @@ final class CmsMenuBuilder
                         ['route' => "sfs_cms_admin_content_{$contentId}_translations_export"],
                         ['route' => "sfs_cms_admin_content_{$contentId}_translations_export_all"],
                         ['route' => "sfs_cms_admin_content_{$contentId}_translations_import"],
+                        ['route' => "sfs_cms_admin_content_{$contentId}_diff"],
+                        ['route' => "sfs_cms_admin_content_{$contentId}_clear_compiled_version"],
                     ]],
                 ])
                 ->setLabel("sfs_sylius_cms_plugin.ui.contents.{$contentId}")
-                ->setLabelAttribute('icon', $contentConfig['meta']['sylius']['icon'] ?? 'vertically file alternate')
+                ->setLabelAttribute('icon', $this->icon($contentConfig['meta']['sylius']['icon'] ?? 'vertically file alternate'))
             ;
         }
 
@@ -82,7 +108,7 @@ final class CmsMenuBuilder
                 ]],
             ])
             ->setLabel('sfs_sylius_cms_plugin.ui.routes')
-            ->setLabelAttribute('icon', 'vertically linkify')
+            ->setLabelAttribute('icon', $this->icon('vertically linkify'))
         ;
 
         if ($this->cmsConfig->hasRegisteredPlugin('SfsCmsSectionsPlugin')) {
@@ -119,10 +145,11 @@ final class CmsMenuBuilder
                         ['route' => 'sfs_cms_admin_sections_translations_export'],
                         ['route' => 'sfs_cms_admin_sections_translations_export_all'],
                         ['route' => 'sfs_cms_admin_sections_translations_import'],
+                        ['route' => 'sfs_cms_admin_sections_clear_compiled_version'],
                     ]],
                 ])
                 ->setLabel('sfs_sylius_cms_plugin.ui.sections')
-                ->setLabelAttribute('icon', 'th');
+                ->setLabelAttribute('icon', $this->icon('th'));
         }
 
         $cmsRootMenuItem
@@ -137,7 +164,7 @@ final class CmsMenuBuilder
                 ]],
             ])
             ->setLabel('sfs_sylius_cms_plugin.ui.blocks')
-            ->setLabelAttribute('icon', 'puzzle piece')
+            ->setLabelAttribute('icon', $this->icon('puzzle piece'))
         ;
 
         $cmsRootMenuItem
@@ -152,7 +179,7 @@ final class CmsMenuBuilder
                 ]],
             ])
             ->setLabel('sfs_sylius_cms_plugin.ui.menus')
-            ->setLabelAttribute('icon', 'bars')
+            ->setLabelAttribute('icon', $this->icon('bars'))
         ;
 
         $cmsRootMenuItem
@@ -164,10 +191,27 @@ final class CmsMenuBuilder
                     ['route' => 'sfs_media_admin_medias_update'],
                     ['route' => 'sfs_media_admin_medias_delete'],
                     ['route' => 'sfs_media_admin_medias_read'],
+                    ['route' => 'sfs_media_admin_medias_create_from'],
+                    ['route' => 'sfs_media_admin_medias_migrate'],
+                    ['route' => 'sfs_media_admin_medias_regenerate'],
                 ]],
             ])
             ->setLabel('sfs_sylius_cms_plugin.ui.medias')
-            ->setLabelAttribute('icon', 'image outline')
+            ->setLabelAttribute('icon', $this->icon('image outline'))
         ;
+    }
+
+    private function isSylius2(): bool
+    {
+        return SfsCmsSyliusExtension::ADMIN_UI_SYLIUS_2 === $this->adminUi;
+    }
+
+    private function icon(string $icon): string
+    {
+        if (!$this->isSylius2() || str_contains($icon, ':')) {
+            return $icon;
+        }
+
+        return self::TABLER_ICONS[$icon] ?? self::TABLER_ICONS['file alternate'];
     }
 }

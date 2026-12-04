@@ -12,5 +12,7 @@ services:
         public: false
 
     Softspring\CmsSyliusBundle\Menu\CmsMenuBuilder:
+        arguments:
+            $adminUi: '%sfs_cms_sylius.admin_ui%'
         tags:
             - { name: kernel.event_listener, event: sylius.menu.admin.main, method: buildMenu }

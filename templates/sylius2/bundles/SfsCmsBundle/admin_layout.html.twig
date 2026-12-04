@@ -1,0 +1,71 @@
+{% trans_default_domain 'sfs_cms_admin' %}
+{% extends '@SyliusAdmin/shared/layout/base.html.twig' %}
+
+{#
+    Sylius 2 admin layout for the CMS and media pages.
+    The pages fill "content" and "breadcrums_content".
+    Pages that override "body" (content editor, preview) render without the Sylius sidebar and navbar.
+    The CMS scripts and styles come from the Encore entries "admin-entry-cms" and "admin-entry-cms-content".
+    Set the Twig global "sfs_cms_sylius_encore_build" when these entries are not in the "admin" build.
+#}
+{% set cms_encore_build = sfs_cms_sylius_encore_build|default('admin') %}
+
+{% block body_class %}{{ body_classes|default('') }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    {% block cms_stylesheets %}
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+        {% if encore_entry_exists('admin-entry-cms', cms_encore_build) %}
+            {{ encore_entry_link_tags('admin-entry-cms', null, cms_encore_build) }}
+        {% endif %}
+    {% endblock cms_stylesheets %}
+    {% block header_javascripts %}{% endblock header_javascripts %}
+{% endblock %}
+
+{% block body %}
+    {% block body_begin %}{% endblock body_begin %}
+
+    {% include '@SyliusAdmin/shared/crud/common/sidebar.html.twig' %}
+    {% include '@SyliusAdmin/shared/crud/common/navbar.html.twig' %}
+
+    <div class="page-wrapper">
+        {% include '@SyliusAdmin/shared/crud/common/content/flashes.html.twig' %}
+
+        <div class="page-header d-print-none">
+            <div class="container-xl">
+                {% block breadcrumbs %}
+                    <ol class="breadcrumb" aria-label="breadcrumbs">
+                        <li class="breadcrumb-item"><a href="{{ path('sylius_admin_dashboard') }}">{{ 'sylius.ui.dashboard'|trans({}, 'messages') }}</a></li>
+                        {% block breadcrums_content %}
+                            <li class="breadcrumb-item">{{ 'admin.global_breadcrumb'|trans }}</li>
+                        {% endblock breadcrums_content %}
+                    </ol>
+                {% endblock breadcrumbs %}
+            </div>
+        </div>
+
+        <div class="page-body">
+            <div class="container-xl">
+                {% block content %}{% endblock content %}
+            </div>
+        </div>
+
+        {% include '@SyliusAdmin/shared/crud/common/content/footer.html.twig' %}
+    </div>
+
+    {% block modals %}{% endblock modals %}
+{% endblock body %}
+
+{% block javascripts %}
+    {{ parent() }}
+    {% block cms_javascripts %}
+        {% if encore_entry_exists('admin-entry-cms-content', cms_encore_build) %}
+            {{ encore_entry_script_tags('admin-entry-cms-content', null, cms_encore_build) }}
+        {% endif %}
+        {% if encore_entry_exists('admin-entry-cms', cms_encore_build) %}
+            {{ encore_entry_script_tags('admin-entry-cms', null, cms_encore_build) }}
+        {% endif %}
+    {% endblock cms_javascripts %}
+    {% block body_end %}{% endblock body_end %}
+{% endblock %}

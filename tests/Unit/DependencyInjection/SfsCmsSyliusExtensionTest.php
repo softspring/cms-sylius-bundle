@@ -19,6 +19,24 @@ class SfsCmsSyliusExtensionTest extends TestCase
         (new SfsCmsSyliusExtension())->load([], $container);
 
         self::assertTrue($container->hasDefinition(CmsMenuBuilder::class));
+        self::assertSame(SfsCmsSyliusExtension::detectAdminUi(), $container->getParameter(SfsCmsSyliusExtension::ADMIN_UI_PARAMETER));
+        self::assertContains($container->getParameter(SfsCmsSyliusExtension::ADMIN_UI_PARAMETER), [SfsCmsSyliusExtension::ADMIN_UI_SYLIUS_1, SfsCmsSyliusExtension::ADMIN_UI_SYLIUS_2]);
+    }
+
+    public function testItSetsTheBootstrapThemeOnlyForTheSylius2Admin(): void
+    {
+        $container = new ContainerBuilder();
+
+        (new SfsCmsSyliusExtension())->prepend($container);
+
+        $globals = $container->getExtensionConfig('twig')[0]['globals'];
+        self::assertSame(SfsCmsSyliusExtension::detectAdminUi(), $globals['sfs_cms_sylius_bundle']['admin_ui']);
+
+        if (SfsCmsSyliusExtension::ADMIN_UI_SYLIUS_2 === SfsCmsSyliusExtension::detectAdminUi()) {
+            self::assertSame('bootstrap5', $globals['sfs_components_theme']);
+        } else {
+            self::assertArrayNotHasKey('sfs_components_theme', $globals);
+        }
     }
 
     public function testItPrependsTwigAndAssetMapperConfiguration(): void
